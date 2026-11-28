@@ -56,4 +56,7 @@ dependencies {
     compileOnly(gradleApi())
     compileOnly(libs.android.gradlePlugin.api)
     implementation(libs.javapoet)
+
+    testImplementation(gradleApi())
+    testImplementation(libs.junit)
 }

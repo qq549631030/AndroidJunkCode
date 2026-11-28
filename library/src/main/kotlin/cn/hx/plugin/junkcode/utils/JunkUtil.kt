@@ -17,6 +17,9 @@ import javax.lang.model.element.Modifier
 import kotlin.random.Random
 
 object JunkUtil {
+    private const val OBFUSCATION_DICTIONARY_SIZE = 10_000
+    private const val OBFUSCATION_DICTIONARY_FILE_NAME = "dict.txt"
+
     val random = Random.Default
     val lowercaseLetters = "abcdefghijklmnopqrstuvwxyz".toCharArray()
     val colorLetters = "0123456789abcdef".toCharArray()
@@ -298,16 +301,40 @@ object JunkUtil {
     }
 
     /**
-     * 生成proguard-rules.pro
+     * 生成 proguard-rules.pro，并按配置在同目录生成 R8 混淆字典
      */
     fun generateProguard(proguardFile: File, packageList: List<String>, config: JunkCodeConfig) {
-        val sb = StringBuilder()
-        config.proguardCreator?.execute(Tuple2(packageList, sb)) ?: run {
-            for (i in packageList.indices) {
-                sb.append("-keep class ${packageList[i]}.**{*;}\n")
+        val includeDictionary = config.generateObfuscationDictionary
+        Files.createDirectories(proguardFile.absoluteFile.parentFile.toPath())
+        if (includeDictionary) {
+            generateObfuscationDictionary(obfuscationDictionaryFile(proguardFile))
+        }
+
+        val rules = StringBuilder()
+        config.proguardCreator?.execute(Tuple2(packageList, rules)) ?: run {
+            for (packageName in packageList) {
+                rules.append("-keep class $packageName.**{*;}\n")
             }
         }
-        writeStringToFile(proguardFile, sb.toString())
+        proguardFile.writeText(buildString {
+            if (includeDictionary) {
+                appendLine("-obfuscationdictionary $OBFUSCATION_DICTIONARY_FILE_NAME")
+                appendLine("-classobfuscationdictionary $OBFUSCATION_DICTIONARY_FILE_NAME")
+                appendLine("-packageobfuscationdictionary $OBFUSCATION_DICTIONARY_FILE_NAME")
+            }
+            append(rules)
+        })
+    }
+
+    internal fun obfuscationDictionaryFile(proguardFile: File): File =
+        proguardFile.absoluteFile.resolveSibling(OBFUSCATION_DICTIONARY_FILE_NAME)
+
+    private fun generateObfuscationDictionary(file: File) {
+        file.bufferedWriter().use { writer ->
+            repeat(OBFUSCATION_DICTIONARY_SIZE) { index ->
+                writer.append(generateName(index)).append('\n')
+            }
+        }
     }
 
     /**

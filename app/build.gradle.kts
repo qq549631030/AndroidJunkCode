@@ -245,6 +245,8 @@ androidComponents {
                     resPrefix = "junk_"
                     drawableCount = 300
                     stringCount = 300
+                    shuffleApplicationManifest = true
+                    generateObfuscationDictionary = true
                 })
         }
     }

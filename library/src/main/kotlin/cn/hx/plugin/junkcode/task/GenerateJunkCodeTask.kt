@@ -9,10 +9,12 @@ import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.Nested
+import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.OutputFile
 import org.gradle.api.tasks.TaskAction
 import org.gradle.work.DisableCachingByDefault
+import java.io.File
 
 @DisableCachingByDefault(because = "Junk code generation can be customized by user-provided actions.")
 abstract class GenerateJunkCodeTask : DefaultTask() {
@@ -35,6 +37,15 @@ abstract class GenerateJunkCodeTask : DefaultTask() {
     @get:OutputFile
     abstract val proguardOutputFile: RegularFileProperty
 
+    @get:Optional
+    @get:OutputFile
+    val obfuscationDictionaryFile: File?
+        get() = if (config.get().generateObfuscationDictionary) {
+            JunkUtil.obfuscationDictionaryFile(proguardOutputFile.get().asFile)
+        } else {
+            null
+        }
+
     private val packageList = mutableListOf<String>()
 
     private val activityList = mutableListOf<String>()
@@ -45,6 +56,7 @@ abstract class GenerateJunkCodeTask : DefaultTask() {
         resOutputDir.get().asFile.deleteRecursively()
         manifestOutputFile.get().asFile.delete()
         proguardOutputFile.get().asFile.delete()
+        JunkUtil.obfuscationDictionaryFile(proguardOutputFile.get().asFile).delete()
         packageList.clear()
         activityList.clear()
         val junkCodeConfig = config.get()
